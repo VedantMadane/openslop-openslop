@@ -28,13 +28,19 @@ export type AssetQueueMessage = {
 	connectorType: ConnectorType;
 };
 
+/**
+ * Jobs are server-issued: the row is written with the service key and no RLS
+ * insert policy grants one to `authenticated`. A caller cannot mint a row with
+ * a `request` that skipped the route's schema, or a `connector_type` its API
+ * tier does not allow, and then have the queue callback run it.
+ */
 export async function createJob(input: {
 	userId: string;
 	projectId?: string | null;
 	connectorType: ConnectorType;
 	request: Record<string, unknown>;
 }): Promise<{ id: string }> {
-	const supabase = await createClient();
+	const supabase = createServiceClient();
 	const { data, error } = await supabase
 		.from("jobs")
 		.insert({
